@@ -12,7 +12,7 @@ BATCH_SIZE = 25
 
 
 def get_connection():
-    """Returns a database connection and creates tables if needed."""
+    ##Returns a database connection and creates tables if needed
     conn = sqlite3.connect(DB_PATH)
     conn.execute("""
         CREATE TABLE IF NOT EXISTS meal_categories (
@@ -42,7 +42,7 @@ def get_connection():
 
 
 def fetch_categories(conn):
-    """Fetches all meal categories from API and stores them."""
+    ##Fetches all meal categories from API and stores them
     resp = requests.get(f"{API_BASE}/categories.php")
     data = resp.json()
 
@@ -58,21 +58,21 @@ def fetch_categories(conn):
 
 
 def get_category_id(conn, category_name):
-    """Returns the category_id for a given category name."""
+    ##Returns the category_id for a given category name
     cur = conn.execute("SELECT id FROM meal_categories WHERE name = ?", (category_name,))
     row = cur.fetchone()
     return row[0] if row else None
 
 
 def get_current_letter(conn):
-    """Returns the current letter being fetched, or 'a' if starting fresh."""
+    ##Returns the current letter being fetched, or 'a' if starting fresh
     cur = conn.execute("SELECT current_letter FROM fetch_progress WHERE api = 'meals'")
     row = cur.fetchone()
     return row[0] if row else 'a'
 
 
 def save_progress(conn, letter):
-    """Saves the current letter progress."""
+    ##Saves the current letter progress
     conn.execute(
         "INSERT OR REPLACE INTO fetch_progress (api, current_letter) VALUES ('meals', ?)",
         (letter,)
@@ -120,13 +120,13 @@ def fetch_meals_batch(conn):
 
 
 def get_meal_count(conn):
-    """Returns total number of meals in database."""
+    ##Returns total number of meals in database
     cur = conn.execute("SELECT COUNT(*) FROM meals")
     return cur.fetchone()[0]
 
 
 def fetch_meals():
-    """Main entry point. Fetches one batch of meals and returns count added."""
+    ##Main entry point. Fetches one batch of meals and returns count added
     conn = get_connection()
     added = fetch_meals_batch(conn)
     total = get_meal_count(conn)
