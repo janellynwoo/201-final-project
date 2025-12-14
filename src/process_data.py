@@ -80,7 +80,59 @@ def calculate_avg_calories_by_grade(conn):
     return cur.fetchall()
 
 
-def write_calculations_to_file(meals_by_cat, cocktails_by_alcohol, products_by_grade, avg_calories):
+def calculate_breweries_by_type(conn):
+    """
+    Calculates count of breweries per type using JOIN.
+    Returns list of (type_name, count) tuples.
+    """
+    query = """
+        SELECT bt.name, COUNT(b.id) as brewery_count
+        FROM breweries b
+        JOIN brewery_types bt ON b.type_id = bt.id
+        GROUP BY bt.name
+        ORDER BY brewery_count DESC
+    """
+    cur = conn.execute(query)
+    return cur.fetchall()
+
+
+def calculate_breweries_by_state(conn):
+    """
+    Calculates count of breweries per state (top 15).
+    Returns list of (state, count) tuples.
+    """
+    query = """
+        SELECT state, COUNT(*) as count
+        FROM breweries
+        WHERE state IS NOT NULL AND state != ''
+        GROUP BY state
+        ORDER BY count DESC
+        LIMIT 15
+    """
+    cur = conn.execute(query)
+    return cur.fetchall()
+
+
+def calculate_breweries_with_websites(conn):
+    """
+    Calculates count of breweries with vs without websites by type.
+    Returns list of (type_name, with_website, without_website) tuples.
+    """
+    query = """
+        SELECT bt.name,
+               SUM(CASE WHEN b.website_url IS NOT NULL AND b.website_url != '' THEN 1 ELSE 0 END) as with_website,
+               SUM(CASE WHEN b.website_url IS NULL OR b.website_url = '' THEN 1 ELSE 0 END) as without_website
+        FROM breweries b
+        JOIN brewery_types bt ON b.type_id = bt.id
+        GROUP BY bt.name
+        ORDER BY (with_website + without_website) DESC
+    """
+    cur = conn.execute(query)
+    return cur.fetchall()
+
+
+def write_calculations_to_file(meals_by_cat, cocktails_by_alcohol, products_by_grade, avg_calories,
+                               breweries_by_type=None, breweries_by_state=None):
     """Writes all calculations to a text file."""
     with open(f"{OUTPUT_DIR}/calculations.txt", "w") as f:
         f.write("=" * 60 + "\n")
@@ -113,6 +165,20 @@ def write_calculations_to_file(meals_by_cat, cocktails_by_alcohol, products_by_g
         f.write("-" * 40 + "\n")
         for grade, avg in avg_calories:
             f.write(f"   Grade {grade.upper()}: {avg:.1f} kcal/100g\n")
+
+        if breweries_by_type:
+            f.write("\n\n5. BREWERIES BY TYPE (using JOIN with brewery_types)\n")
+            f.write("-" * 40 + "\n")
+            for btype, count in breweries_by_type:
+                f.write(f"   {btype.title()}: {count} breweries\n")
+            f.write(f"\n   Total types: {len(breweries_by_type)}\n")
+            f.write(f"   Total breweries: {sum(c for _, c in breweries_by_type)}\n")
+
+        if breweries_by_state:
+            f.write("\n\n6. TOP 15 STATES BY BREWERY COUNT\n")
+            f.write("-" * 40 + "\n")
+            for state, count in breweries_by_state:
+                f.write(f"   {state}: {count} breweries\n")
 
         f.write("\n" + "=" * 60 + "\n")
 
@@ -226,6 +292,65 @@ def create_products_visualization(products_by_grade, avg_calories):
     print(f"Saved: {OUTPUT_DIR}/products_by_grade.png")
 
 
+def create_breweries_by_type_visualization(breweries_by_type):
+    """Creates a horizontal bar chart of breweries by type with custom colors."""
+    if not breweries_by_type:
+        print("No brewery type data to visualize")
+        return
+
+    types = [t.title() for t, _ in breweries_by_type]
+    counts = [c for _, c in breweries_by_type]
+
+    colors = plt.cm.Blues([0.3 + 0.6 * i / len(types) for i in range(len(types))])
+
+    fig, ax = plt.subplots(figsize=(10, 6))
+    bars = ax.barh(types, counts, color=colors, edgecolor='darkgray')
+
+    ax.set_xlabel("Number of Breweries", fontsize=12)
+    ax.set_ylabel("Brewery Type", fontsize=12)
+    ax.set_title("Breweries by Type (Open Brewery DB)", fontsize=14, fontweight='bold')
+    ax.invert_yaxis()
+
+    for bar, count in zip(bars, counts):
+        ax.text(bar.get_width() + 0.5, bar.get_y() + bar.get_height()/2,
+                str(count), va='center', fontsize=9)
+
+    plt.tight_layout()
+    plt.savefig(f"{OUTPUT_DIR}/breweries_by_type.png", dpi=150)
+    plt.close()
+    print(f"Saved: {OUTPUT_DIR}/breweries_by_type.png")
+
+
+def create_breweries_by_state_visualization(breweries_by_state):
+    """Creates a bar chart of top 15 states by brewery count."""
+    if not breweries_by_state:
+        print("No brewery state data to visualize")
+        return
+
+    states = [s for s, _ in breweries_by_state]
+    counts = [c for _, c in breweries_by_state]
+
+    colors = plt.cm.Greens([0.3 + 0.5 * i / len(states) for i in range(len(states))])
+
+    fig, ax = plt.subplots(figsize=(12, 6))
+    bars = ax.bar(states, counts, color=colors, edgecolor='darkgray')
+
+    ax.set_xlabel("State", fontsize=12)
+    ax.set_ylabel("Number of Breweries", fontsize=12)
+    ax.set_title("Top 15 States by Brewery Count (Open Brewery DB)",
+                 fontsize=14, fontweight='bold')
+    plt.xticks(rotation=45, ha='right')
+
+    for bar, count in zip(bars, counts):
+        ax.text(bar.get_x() + bar.get_width()/2, bar.get_height() + 0.5,
+                str(count), ha='center', va='bottom', fontsize=8)
+
+    plt.tight_layout()
+    plt.savefig(f"{OUTPUT_DIR}/breweries_by_state.png", dpi=150)
+    plt.close()
+    print(f"Saved: {OUTPUT_DIR}/breweries_by_state.png")
+
+
 def process_data():
     """Main entry point. Runs all calculations and creates visualizations."""
     conn = get_connection()
@@ -236,13 +361,20 @@ def process_data():
     products_by_grade = calculate_products_by_grade(conn)
     avg_calories = calculate_avg_calories_by_grade(conn)
 
+    breweries_by_type = calculate_breweries_by_type(conn)
+    breweries_by_state = calculate_breweries_by_state(conn)
+
     print("\nWriting calculations to file...")
-    write_calculations_to_file(meals_by_cat, cocktails_by_alcohol, products_by_grade, avg_calories)
+    write_calculations_to_file(meals_by_cat, cocktails_by_alcohol, products_by_grade, avg_calories,
+                               breweries_by_type, breweries_by_state)
 
     print("\nCreating visualizations...")
     create_meals_visualization(meals_by_cat)
     create_cocktails_visualization(cocktails_by_alcohol)
     create_products_visualization(products_by_grade, avg_calories)
+
+    create_breweries_by_type_visualization(breweries_by_type)
+    create_breweries_by_state_visualization(breweries_by_state)
 
     conn.close()
     print("\nProcessing complete!")
