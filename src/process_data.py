@@ -11,7 +11,7 @@ OUTPUT_DIR = "output"
 
 
 def get_connection():
-    """Returns a database connection."""
+    ##Returns a database connection
     return sqlite3.connect(DB_PATH)
 
 
@@ -133,7 +133,7 @@ def calculate_breweries_with_websites(conn):
 
 def write_calculations_to_file(meals_by_cat, cocktails_by_alcohol, products_by_grade, avg_calories,
                                breweries_by_type=None, breweries_by_state=None):
-    """Writes all calculations to a text file."""
+    ##Writes all calculations to a text file
     with open(f"{OUTPUT_DIR}/calculations.txt", "w") as f:
         f.write("=" * 60 + "\n")
         f.write("FOOD & DRINKS ANALYSIS - CALCULATION RESULTS\n")
@@ -186,7 +186,7 @@ def write_calculations_to_file(meals_by_cat, cocktails_by_alcohol, products_by_g
 
 
 def create_meals_visualization(meals_by_cat):
-    """Creates a horizontal bar chart of meals by category with custom colors."""
+    ##Creates a horizontal bar chart of meals by category with custom colors
     if not meals_by_cat:
         print("No meal data to visualize")
         return
@@ -215,7 +215,7 @@ def create_meals_visualization(meals_by_cat):
 
 
 def create_cocktails_visualization(cocktails_by_alcohol):
-    """Creates a donut chart of cocktails by alcoholic status."""
+    ##Creates a donut chart of cocktails by alcoholic status
     labels = list(cocktails_by_alcohol.keys())
     sizes = list(cocktails_by_alcohol.values())
 
@@ -249,7 +249,7 @@ def create_cocktails_visualization(cocktails_by_alcohol):
 
 
 def create_products_visualization(products_by_grade, avg_calories):
-    """Creates a grouped bar chart showing product count and avg calories by grade."""
+    ##Creates a grouped bar chart showing product count and avg calories by grade
     if not products_by_grade:
         print("No product data to visualize")
         return
@@ -293,7 +293,7 @@ def create_products_visualization(products_by_grade, avg_calories):
 
 
 def create_breweries_by_type_visualization(breweries_by_type):
-    """Creates a horizontal bar chart of breweries by type with custom colors."""
+    ##Creates a horizontal bar chart of breweries by type with custom colors
     if not breweries_by_type:
         print("No brewery type data to visualize")
         return
@@ -322,7 +322,7 @@ def create_breweries_by_type_visualization(breweries_by_type):
 
 
 def create_breweries_by_state_visualization(breweries_by_state):
-    """Creates a bar chart of top 15 states by brewery count."""
+    ##Creates a bar chart of top 15 states by brewery count
     if not breweries_by_state:
         print("No brewery state data to visualize")
         return
@@ -352,7 +352,7 @@ def create_breweries_by_state_visualization(breweries_by_state):
 
 
 def process_data():
-    """Main entry point. Runs all calculations and creates visualizations."""
+    ##Main entry point. Runs all calculations and creates visualizations
     conn = get_connection()
 
     print("\nCalculating statistics...")
