@@ -12,7 +12,7 @@ BATCH_SIZE = 25
 
 
 def get_connection():
-    ##Returns a database connection and creates tables if needed
+    ## Returns a database connection and creates tables if needed
     conn = sqlite3.connect(DB_PATH)
     conn.execute("""
         CREATE TABLE IF NOT EXISTS brewery_types (
@@ -47,7 +47,7 @@ def get_connection():
 
 
 def get_or_create_type(conn, type_name):
-    ##Returns the type_id for a given brewery type, creating it if needed
+    ## Returns the type_id for a given brewery type, creating it if needed
     if not type_name:
         type_name = "unknown"
 
@@ -65,14 +65,14 @@ def get_or_create_type(conn, type_name):
 
 
 def get_current_page(conn):
-    ##Returns the current page number, or 1 if starting fresh
+    ## Returns current page number, or 1 if starting new
     cur = conn.execute("SELECT current_page FROM brewery_progress WHERE id = 1")
     row = cur.fetchone()
     return row[0] if row else 1
 
 
 def save_progress(conn, page):
-    ##Saves the current page progress
+    ## Saves current page progress
     conn.execute(
         "INSERT OR REPLACE INTO brewery_progress (id, current_page) VALUES (1, ?)",
         (page,)
@@ -148,13 +148,13 @@ def fetch_breweries_batch(conn):
 
 
 def get_brewery_count(conn):
-    ##Returns total number of breweries in database
+    ## Returns total number of breweries in database
     cur = conn.execute("SELECT COUNT(*) FROM breweries")
     return cur.fetchone()[0]
 
 
 def fetch_breweries():
-    ##Main entry point. Fetches one batch of breweries and returns count added and total
+    ## Fetches one batch of breweries and returns count added and total
     conn = get_connection()
     added = fetch_breweries_batch(conn)
     total = get_brewery_count(conn)

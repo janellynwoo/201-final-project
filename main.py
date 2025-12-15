@@ -1,7 +1,6 @@
 """
-Main orchestrator for the Food & Drinks Analysis project.
-Fetches data from all 4 APIs (25 items per batch) until 100+ items each,
-then processes data and creates visualizations.
+Main orchestrator for our Food & Drinks Analysis.
+Fetches data from all 4 APIs (25 items per batch) until 100+ items each, processes data, and creates the visualizations.
 """
 
 import sys
@@ -21,7 +20,7 @@ MAX_BATCHES = 20
 
 
 def ensure_directories():
-    """Creates data and output directories, cleaning them if they exist."""
+    ## Creates data and output directories, cleaning them if they exist 
     for folder in ["data", "output"]:
         if os.path.exists(folder):
             shutil.rmtree(folder)
@@ -29,7 +28,7 @@ def ensure_directories():
 
 
 def fetch_all_data():
-    """Fetches data from all APIs until each has 100+ items."""
+    ## Fetches data from all APIs until each has 100+ items
     print("=" * 60)
     print("FETCHING DATA FROM APIs")
     print("=" * 60)
@@ -74,7 +73,6 @@ def fetch_all_data():
 
 
 def main():
-    """Main entry point."""
     print("\n" + "=" * 60)
     print("  FOOD & DRINKS ANALYSIS PROJECT")
     print("  SI 201 Final Project")
